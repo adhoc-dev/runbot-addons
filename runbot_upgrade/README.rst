@@ -22,6 +22,23 @@ Características
   escribir en el repo, el mensaje lo dice. Si la subida anda pero no se pueden
   borrar los assets anteriores, también lo anota y devuelve ``True``.
 
+- **Turno de upgrade.odoo.com**: upgrade.odoo.com atiende un pedido a la vez y uno
+  nuevo archiva el que está en curso. Las Fases A esperan en una cola, en el step
+  ``wait-odoo-turno``: primero va el build que está en ``send-db-to-upgrade`` o en
+  ``get-db-from-odoo`` y después los que esperan, por orden de llegada al step.
+  El step queda así:
+
+  - Código python: ``docker_params = build._odoo_turn_docker_params(log_path)``.
+    El container espera sin ocupar un worker de runbot y pregunta a la ruta
+    pública ``/runbot/upgrade/odoo_turn/<build_id>`` cada 2 min.
+  - Código python de resultado:
+    ``return_value = build._odoo_turn_results(log_path)``.
+  - Marcado *Break after this step if build is ko*.
+
+  El build corta, queda en ko y no manda nada si espera 1 h, o apenas llega si los
+  que están antes no terminan en esa hora (se estima un pase en 20 min). El mensaje
+  del corte dice que se relance más tarde.
+
 Créditos
 ========
 
